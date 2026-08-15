@@ -77,13 +77,14 @@ a.name.dir{color:var(--accent);font-weight:600}
 </table>
 <script>
 let cur="";
+const API = (location.port === "8081") ? "" : (location.protocol + "//" + location.hostname + ":8081");
 const $ = id => document.getElementById(id);
 function token(){return $("token").value.trim()}
 function qs(p){const u=new URLSearchParams(p);if(token())u.set("token",token());return u.toString()}
 function api(path, opt){
   opt=opt||{};
   if(opt.body instanceof FormData){if(token())opt.body.append("token",token());}
-  return fetch(path+(path.includes("?")?"&":"?")+qs({}),opt).then(async r=>{
+  return fetch(API+path+(path.includes("?")?"&":"?")+qs({}),opt).then(async r=>{
     const t=await r.text();
     let j; try{j=JSON.parse(t)}catch(e){throw new Error(t||r.status)}
     if(!r.ok||j.error) throw new Error(j.error||t);
@@ -135,7 +136,7 @@ function delItem(name){
   const fd=new FormData(); fd.append("path",cur); fd.append("name",name);
   api("/api/delete",{method:"POST",body:fd}).then(load).catch(e=>$("msg").textContent=e.message);
 }
-function dl(path){location.href="/api/download?"+qs({path:path})}
+function dl(path){location.href=API+"/api/download?"+qs({path:path})}
 function uploadFiles(files){
   const fd=new FormData(); fd.append("path",cur);
   [...files].forEach(f=>fd.append("file",f,f.name));
@@ -180,17 +181,29 @@ def check_token(handler, form=None):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except Exception as e:
+            sys.stderr.write("request error: %s\n" % e)
+
     def _send(self, code, ctype, data, extra=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         if extra:
             for k, v in extra.items():
                 self.send_header(k, v)
         self.end_headers()
         if data:
             self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self._send(204, "text/plain", b"")
 
     def _form(self):
         env = {

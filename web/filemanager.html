@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件管理</title>
+<style>
+:root{--bg:#0f1419;--panel:#1a2332;--line:#334155;--text:#e8eef6;--muted:#94a3b8;--accent:#38bdf8;--danger:#f87171}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header{padding:16px 20px;border-bottom:1px solid var(--line);background:#121a24;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{margin:0;font-size:18px}
+.crumb a{color:var(--accent);text-decoration:none;margin-right:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px}
+button,.btn{background:#0c4a6e;color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+button.danger{background:#7f1d1d}
+button.ghost{background:var(--panel);border:1px solid var(--line)}
+input[type=text],input[type=password]{background:#243044;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#drop{margin:0 20px 12px;border:1px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted)}
+#drop.over{border-color:var(--accent);color:var(--accent)}
+table{width:calc(100% - 40px);margin:0 20px 40px;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--muted);font-weight:600}
+tr:hover td{background:#243044}
+a.name{color:var(--text);text-decoration:none}
+a.name.dir{color:var(--accent);font-weight:600}
+.muted{color:var(--muted);font-size:12px}
+#msg{padding:0 20px 8px;color:#fbbf24;min-height:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>文件管理 /home/files</h1>
+  <div class="crumb" id="crumb"></div>
+  <span class="muted" id="stat"></span>
+</header>
+<div class="toolbar">
+  <button onclick="mkdir()">新建文件夹</button>
+  <button class="ghost" onclick="document.getElementById('file').click()">上传文件</button>
+  <input id="file" type="file" multiple hidden>
+  <input id="token" type="password" placeholder="口令(如已设置)" style="width:160px">
+</div>
+<div id="drop">把文件拖到这里上传</div>
+<div id="msg"></div>
+<table>
+  <thead><tr><th>名称</th><th>大小</th><th>修改时间</th><th>操作</th></tr></thead>
+  <tbody id="tb"></tbody>
+</table>
+<script>
+let cur="";
+const API = (location.port === "8081") ? "" : (location.protocol + "//" + location.hostname + ":8081");
+const $ = id => document.getElementById(id);
+function token(){return $("token").value.trim()}
+function qs(p){const u=new URLSearchParams(p);if(token())u.set("token",token());return u.toString()}
+function api(path, opt){
+  opt=opt||{};
+  if(opt.body instanceof FormData){if(token())opt.body.append("token",token());}
+  return fetch(API+path+(path.includes("?")?"&":"?")+qs({}),opt).then(async r=>{
+    const t=await r.text();
+    let j; try{j=JSON.parse(t)}catch(e){throw new Error(t||r.status)}
+    if(!r.ok||j.error) throw new Error(j.error||t);
+    return j;
+  });
+}
+function fmtSize(n){
+  if(n==null) return "-";
+  const u=["B","KB","MB","GB","TB"]; let i=0; n=+n;
+  while(n>=1024&&i<u.length-1){n/=1024;i++}
+  return n.toFixed(i?1:0)+" "+u[i];
+}
+function crumb(p){
+  const parts=p?p.split("/").filter(Boolean):[];
+  let html='<a href="#" onclick="go(\'\');return false;">/</a>';
+  let acc="";
+  parts.forEach(x=>{acc=acc?acc+"/"+x:x; const a=acc; html+=' / <a href="#" onclick="go(\''+a.replace(/'/g,"\\'")+'\');return false;">'+x+'</a>'});
+  $("crumb").innerHTML=html;
+}
+function go(p){cur=p||""; load()}
+function load(){
+  api("/api/list?"+qs({path:cur})).then(d=>{
+    crumb(d.path||"");
+    $("stat").textContent=(d.items||[]).length+" 项";
+    const tb=$("tb"); tb.innerHTML="";
+    if(cur){
+      const up=cur.split("/").slice(0,-1).join("/");
+      tb.innerHTML+='<tr><td colspan="4"><a class="name dir" href="#" onclick="go(\''+up+'\');return false;">../ 上级</a></td></tr>';
+    }
+    (d.items||[]).forEach(it=>{
+      const path=(cur?cur+"/":"")+it.name;
+      const open=it.dir?('go(\''+path.replace(/'/g,"\\'")+'\')'):('dl(\''+path.replace(/'/g,"\\'")+'\')');
+      tb.innerHTML+='<tr><td><a class="name '+(it.dir?"dir":"")+'" href="#" onclick="'+open+';return false;">'+(it.dir?"📁 ":"📄 ")+it.name+'</a></td><td>'+(it.dir?"-":fmtSize(it.size))+'</td><td class="muted">'+it.mtime+'</td><td><button class="ghost" onclick="renameItem(\''+it.name.replace(/'/g,"\\'")+'\')">改名</button> <button class="danger" onclick="delItem(\''+it.name.replace(/'/g,"\\'")+'\')">删除</button></td></tr>';
+    });
+  }).catch(e=>$("msg").textContent=e.message);
+}
+function mkdir(){
+  const n=prompt("文件夹名"); if(!n) return;
+  const fd=new FormData(); fd.append("path",cur); fd.append("name",n);
+  api("/api/mkdir",{method:"POST",body:fd}).then(load).catch(e=>$("msg").textContent=e.message);
+}
+function renameItem(name){
+  const n=prompt("新名称",name); if(!n||n===name) return;
+  const fd=new FormData(); fd.append("path",cur); fd.append("old",name); fd.append("new",n);
+  api("/api/rename",{method:"POST",body:fd}).then(load).catch(e=>$("msg").textContent=e.message);
+}
+function delItem(name){
+  if(!confirm("确定删除 "+name+" ?")) return;
+  const fd=new FormData(); fd.append("path",cur); fd.append("name",name);
+  api("/api/delete",{method:"POST",body:fd}).then(load).catch(e=>$("msg").textContent=e.message);
+}
+function dl(path){location.href=API+"/api/download?"+qs({path:path})}
+function uploadFiles(files){
+  const fd=new FormData(); fd.append("path",cur);
+  [...files].forEach(f=>fd.append("file",f,f.name));
+  $("msg").textContent="上传中...";
+  api("/api/upload",{method:"POST",body:fd}).then(()=>{$("msg").textContent="上传完成";load()}).catch(e=>$("msg").textContent=e.message);
+}
+$("file").onchange=e=>uploadFiles(e.target.files);
+const drop=$("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>uploadFiles(e.dataTransfer.files));
+load();
+</script>
+</body>
+</html>
