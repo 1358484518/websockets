@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工业计算工具箱</title>
+<style>
+:root{--bg:#0f1419;--panel:#1a2332;--card:#243044;--line:#334155;--text:#e8eef6;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header{padding:20px 24px 10px;border-bottom:1px solid var(--line);background:#121a24}
+header h1{margin:0 0 6px;font-size:22px}
+header p{margin:0;color:var(--muted);font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px 24px 0}
+.tabs button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.tabs button.active{background:#0c4a6e;border-color:var(--accent);color:#e0f2fe}
+main{padding:16px 24px 48px;max-width:1200px}
+.panel{display:none}.panel.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+h2{margin:0 0 10px;font-size:16px;color:var(--accent)}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
+input,select,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+textarea{min-height:84px;font-family:Consolas,"Courier New",monospace}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.result{margin-top:12px;background:#0b1220;border-radius:8px;padding:10px;font-family:Consolas,"Courier New",monospace;white-space:pre-wrap;word-break:break-all;color:var(--ok);min-height:42px}
+button.run{margin-top:10px;margin-right:8px;background:#0369a1;color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+.hint{color:var(--muted);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>工业计算工具箱</h1>
+  <p>进制、单位、电工、仪表、流体机械、通信校验。本地计算，无需联网。</p>
+</header>
+<div class="tabs" id="tabs"></div>
+<main>
+<section class="panel active" id="base">
+  <div class="grid">
+    <div class="card">
+      <h2>进制转换</h2>
+      <label>输入</label><input id="baseIn" placeholder="255 / FF / 11111111 / 0x1A">
+      <label>输入进制</label>
+      <select id="baseFrom"><option value="2">Bin</option><option value="8">Oct</option><option value="10" selected>Dec</option><option value="16">Hex</option></select>
+      <div class="result" id="baseOut">-</div>
+    </div>
+    <div class="card">
+      <h2>BCD / 格雷码 / 补码</h2>
+      <label>十进制整数</label><input id="codeIn" type="number" value="25">
+      <div class="result" id="codeOut">-</div>
+    </div>
+    <div class="card">
+      <h2>ASCII / HEX / Base64</h2>
+      <textarea id="asciiIn" placeholder="Hello 或 48 65 6C 6C 6F"></textarea>
+      <button class="run" onclick="asciiToHex()">文本→HEX</button>
+      <button class="run" onclick="hexToAscii()">HEX→文本</button>
+      <button class="run" onclick="toB64()">文本→Base64</button>
+      <button class="run" onclick="fromB64()">Base64→文本</button>
+      <div class="result" id="asciiOut">-</div>
+    </div>
+    <div class="card">
+      <h2>IEEE 754 浮点</h2>
+      <label>十进制浮点 或 8位HEX</label><input id="ieeeIn" value="1.5">
+      <div class="result" id="ieeeOut">-</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="unit">
+  <div class="grid">
+    <div class="card"><h2>压力</h2><input id="pVal" type="number" value="1"><select id="pUnit"><option value="pa">Pa</option><option value="kpa">kPa</option><option value="mpa" selected>MPa</option><option value="bar">bar</option><option value="psi">psi</option><option value="kgf">kgf/cm²</option></select><div class="result" id="pOut"></div></div>
+    <div class="card"><h2>温度</h2><input id="tVal" type="number" value="25"><select id="tUnit"><option value="c" selected>℃</option><option value="f">℉</option><option value="k">K</option></select><div class="result" id="tOut"></div></div>
+    <div class="card"><h2>长度</h2><input id="lVal" type="number" value="1"><select id="lUnit"><option value="mm">mm</option><option value="cm">cm</option><option value="m" selected>m</option><option value="km">km</option><option value="in">inch</option><option value="ft">ft</option></select><div class="result" id="lOut"></div></div>
+    <div class="card"><h2>面积 / 体积</h2><div class="row"><div><label>面积</label><input id="aVal" type="number" value="1"><select id="aUnit"><option value="m2" selected>m²</option><option value="cm2">cm²</option><option value="mm2">mm²</option></select></div><div><label>体积</label><input id="vVal" type="number" value="1"><select id="vUnit"><option value="m3" selected>m³</option><option value="l">L</option><option value="ml">mL</option></select></div></div><div class="result" id="avOut"></div></div>
+    <div class="card"><h2>质量</h2><input id="mVal" type="number" value="1"><select id="mUnit"><option value="kg" selected>kg</option><option value="g">g</option><option value="t">t</option><option value="lb">lb</option></select><div class="result" id="mOut"></div></div>
+    <div class="card"><h2>流量</h2><input id="fVal" type="number" value="1"><select id="fUnit"><option value="m3h" selected>m³/h</option><option value="m3s">m³/s</option><option value="lmin">L/min</option><option value="ls">L/s</option></select><div class="result" id="fOut"></div></div>
+    <div class="card"><h2>功率 / 能量 / 扭矩</h2><div class="row"><div><label>功率</label><input id="pwU" type="number" value="1"><select id="pwUnit"><option value="w">W</option><option value="kw" selected>kW</option><option value="hp">HP</option></select></div><div><label>扭矩</label><input id="tqU" type="number" value="10"><select id="tqUnit"><option value="nm" selected>N·m</option><option value="lbft">lb·ft</option></select></div></div><div class="result" id="peOut"></div></div>
+    <div class="card"><h2>速度 / 角度 / 频率</h2><div class="row3"><div><label>速度</label><input id="spVal" type="number" value="1"><select id="spUnit"><option value="ms" selected>m/s</option><option value="kmh">km/h</option><option value="rpm">rpm</option></select></div><div><label>角度</label><input id="angVal" type="number" value="180"><select id="angUnit"><option value="deg" selected>度</option><option value="rad">弧度</option></select></div><div><label>频率 Hz</label><input id="hzVal" type="number" value="50"></div></div><div class="result" id="safOut"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="elec">
+  <div class="grid">
+    <div class="card"><h2>欧姆定律</h2><div class="row"><div><label>U (V)</label><input id="uVal" type="number"></div><div><label>I (A)</label><input id="iVal" type="number"></div></div><div class="row"><div><label>R (Ω)</label><input id="rVal" type="number"></div><div><label>P (W)</label><input id="pwVal" type="number"></div></div><div class="hint">任意填两项</div><div class="result" id="elecOut"></div></div>
+    <div class="card"><h2>电阻串并联 / 分压</h2><label>电阻，逗号分隔</label><input id="resList" value="100,100,100"><div class="row"><div><label>Vin</label><input id="divVin" type="number" value="24"></div><div><label>R1,R2 分压</label><input id="divR" value="10,10"></div></div><div class="result" id="resOut"></div></div>
+    <div class="card"><h2>三相电 / 功率因数</h2><div class="row"><div><label>线电压 V</label><input id="vll" type="number" value="380"></div><div><label>线电流 A</label><input id="ill" type="number" value="10"></div></div><div class="row"><div><label>功率因数</label><input id="pf" type="number" value="0.85"></div><div><label>接线</label><select id="wire"><option value="3">三相</option><option value="1">单相</option></select></div></div><div class="result" id="phOut"></div></div>
+    <div class="card"><h2>感抗 / 容抗 / 时间常数</h2><div class="row"><div><label>L (H)</label><input id="lval" type="number" value="0.1"></div><div><label>C (uF)</label><input id="cval" type="number" value="100"></div></div><div class="row"><div><label>R (Ω)</label><input id="rval2" type="number" value="1000"></div><div><label>f (Hz)</label><input id="fval2" type="number" value="50"></div></div><div class="result" id="xcOut"></div></div>
+    <div class="card"><h2>LED 限流 / 线损</h2><div class="row"><div><label>电源 V / LED Vf / If(mA)</label><input id="ledIn" value="12,2,20"></div><div><label>线长m,截面积mm²,电流A,电阻率</label><input id="dropIn" value="50,2.5,10,0.0175"></div></div><div class="result" id="ledOut"></div></div>
+    <div class="card"><h2>电机转速 / 变压器</h2><div class="row"><div><label>f(Hz), 极数</label><input id="motorIn" value="50,4"></div><div><label>Vp,Vs 或 N1,N2</label><input id="trIn" value="220,24"></div></div><div class="result" id="motOut"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="inst">
+  <div class="grid">
+    <div class="card"><h2>4-20mA / 0-10V 线性换算</h2><div class="row"><div><label>量程下限</label><input id="scLo" type="number" value="0"></div><div><label>量程上限</label><input id="scHi" type="number" value="100"></div></div><div class="row"><div><label>信号</label><input id="scSig" type="number" value="12"></div><div><label>类型</label><select id="scType"><option value="420">4-20mA</option><option value="010">0-10V</option><option value="05">0-5V</option></select></div></div><div class="result" id="scOut"></div></div>
+    <div class="card"><h2>PWM / 占空比</h2><div class="row"><div><label>频率 Hz</label><input id="pwmF" type="number" value="1000"></div><div><label>占空比 %</label><input id="pwmD" type="number" value="50"></div></div><div class="row"><div><label>电源 V</label><input id="pwmV" type="number" value="24"></div><div><label>分辨率 bit</label><input id="pwmB" type="number" value="10"></div></div><div class="result" id="pwmOut"></div></div>
+    <div class="card"><h2>PT100 近似</h2><label>温度 ℃ 或电阻 Ω（自动判断）</label><input id="ptIn" type="number" value="25"><div class="hint">R=100(1+0.00385t)，-50~200℃ 近似</div><div class="result" id="ptOut"></div></div>
+    <div class="card"><h2>线性插值 / 百分比</h2><div class="row"><div><label>x1,y1</label><input id="ip1" value="4,0"></div><div><label>x2,y2</label><input id="ip2" value="20,100"></div></div><label>x 或 百分比</label><input id="ipX" value="12"><div class="result" id="ipOut"></div></div>
+    <div class="card"><h2>dB / 比例</h2><div class="row"><div><label>V1 或 P1</label><input id="db1" type="number" value="2"></div><div><label>V2 或 P2</label><input id="db2" type="number" value="1"></div></div><div class="result" id="dbOut"></div></div>
+    <div class="card"><h2>电阻色环（4环）</h2><label>选择颜色 1,2,倍乘,误差</label>
+      <div class="row"><select id="c1"></select><select id="c2"></select></div>
+      <div class="row"><select id="c3"></select><select id="c4"></select></div>
+      <div class="result" id="colorOut"></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="mech">
+  <div class="grid">
+    <div class="card"><h2>管道流速 Q=vA</h2><div class="row"><div><label>流量 m³/h</label><input id="pipeQ" type="number" value="10"></div><div><label>内径 mm</label><input id="pipeD" type="number" value="50"></div></div><div class="result" id="pipeOut"></div></div>
+    <div class="card"><h2>液压推力 F=PA</h2><div class="row"><div><label>压力 MPa</label><input id="hyP" type="number" value="16"></div><div><label>缸径 mm</label><input id="hyD" type="number" value="80"></div></div><label>杆径 mm（有杆腔）</label><input id="hyRod" type="number" value="45"><div class="result" id="hyOut"></div></div>
+    <div class="card"><h2>泵功率 / 热量</h2><div class="row"><div><label>Q m³/h, H m, η</label><input id="pumpIn" value="20,30,0.7"></div><div><label>m kg, c, ΔT</label><input id="heatIn" value="10,4180,20"></div></div><div class="hint">水默认 c=4180 J/(kg·℃)</div><div class="result" id="pumpOut"></div></div>
+    <div class="card"><h2>齿轮速比 / 圆周速度</h2><div class="row"><div><label>齿数 z1,z2 或 n1</label><input id="gearIn" value="20,60,1450"></div><div><label>直径 mm, rpm</label><input id="circIn" value="200,1450"></div></div><div class="result" id="gearOut"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="comm">
+  <div class="grid">
+    <div class="card"><h2>校验</h2><textarea id="crcIn" placeholder="01 03 00 00 00 0A"></textarea><div class="result" id="crcOut"></div></div>
+    <div class="card"><h2>大小端 / Modbus 浮点</h2><label>HEX 或十进制</label><input id="endIn" placeholder="1A2B3C4D 或 123.45"><select id="endBytes"><option value="2">16位</option><option value="4" selected>32位</option></select><div class="result" id="endOut"></div></div>
+    <div class="card"><h2>波特率 / 位时间</h2><div class="row"><div><label>波特率</label><input id="baud" type="number" value="9600"></div><div><label>数据位,校验,停止</label><input id="uart" value="8,n,1"></div></div><div class="result" id="baudOut"></div></div>
+    <div class="card"><h2>IPv4 子网</h2><label>IP/掩码 或 CIDR</label><input id="ipIn" value="192.168.1.10/24"><div class="result" id="ipOut"></div></div>
+    <div class="card"><h2>Unix 时间戳</h2><input id="tsIn" placeholder="留空=现在，或 1730000000 / 2026-08-15 18:00:00"><div class="result" id="tsOut"></div></div>
+    <div class="card"><h2>AWG 线规近似</h2><label>AWG 号</label><input id="awg" type="number" value="14"><div class="result" id="awgOut"></div></div>
+  </div>
+</section>
+</main>
+<script>
+const TABS=[["base","进制/编码"],["unit","单位换算"],["elec","电工计算"],["inst","仪表/信号"],["mech","流体机械"],["comm","通信校验"]];
+const tabs=document.getElementById("tabs");
+TABS.forEach(([id,name],i)=>{const b=document.createElement("button");b.textContent=name;if(!i)b.className="active";
+b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById(id).classList.add("active");};
+tabs.appendChild(b);});
+const $ = id => document.getElementById(id);
+const on = (ids, fn) => ids.forEach(id => $(id).addEventListener("input", fn));
+function fmt(n,d=6){if(!isFinite(n))return"-";if(Math.abs(n)>=1e7||(Math.abs(n)>0&&Math.abs(n)<1e-5))return n.toExponential(5);return Number(n.toFixed(d)).toString()}
+function nums(s){return String(s).split(/[,，\s]+/).map(Number)}
+
+function parseBase(text,from){let s=text.trim().replace(/\s+/g,"");if(!s)throw new Error("请输入");
+if(/^0b/i.test(s)){s=s.slice(2);from=2}else if(/^0o/i.test(s)){s=s.slice(2);from=8}else if(/^0x/i.test(s)){s=s.slice(2);from=16}
+const neg=s[0]==="-";if(neg)s=s.slice(1);const n=parseInt(s,from);if(Number.isNaN(n))throw new Error("解析失败");return neg?-n:n}
+function updateBase(){try{const n=parseBase($("baseIn").value,+$("baseFrom").value),u=n>>>0;
+$("baseOut").textContent=`Dec  ${n}\nBin  ${(n<0?"-":"")+Math.abs(n).toString(2)}\nOct  ${(n<0?"-":"")+Math.abs(n).toString(8)}\nHex  ${(n<0?"-":"")+Math.abs(n).toString(16).toUpperCase()}\n32位无符号  ${u} / 0x${u.toString(16).toUpperCase().padStart(8,"0")}\n32位二进制  ${u.toString(2).padStart(32,"0").replace(/(.{8})/g,"$1 ").trim()}`}catch(e){$("baseOut").textContent=e.message}}
+on(["baseIn","baseFrom"],updateBase);
+
+function toGray(n){return n^(n>>1)}
+function fromGray(g){let n=g;for(let i=1;i<32;i++)n^=g>>i;return n}
+function toBCD(n){if(n<0||n>9999)return "-";return n.toString().padStart(4,"0").split("").map(d=>(+d).toString(2).padStart(4,"0")).join(" ")}
+function updateCode(){const n=+$("codeIn").value|0;const tw=((n<<16)>>16)&0xFFFF;
+$("codeOut").textContent=`格雷码  ${toGray(n>>>0)}  (0b${toGray(n>>>0).toString(2)})\n格雷→十进制示例(若输入当格雷)  ${fromGray(n>>>0)}\nBCD    ${toBCD(Math.abs(n))}\n16位补码  ${tw} / 0x${(tw>>>0).toString(16).toUpperCase().padStart(4,"0")}`}
+on(["codeIn"],updateCode);
+
+function parseHexBytes(s){const t=s.replace(/0x/ig,"").replace(/[^0-9a-fA-F]/g,"");if(t.length%2)throw new Error("HEX长度须为偶数");const a=[];for(let i=0;i<t.length;i+=2)a.push(parseInt(t.slice(i,i+2),16));return a}
+function asciiToHex(){$("asciiOut").textContent=Array.from($("asciiIn").value).map(c=>c.charCodeAt(0).toString(16).toUpperCase().padStart(2,"0")).join(" ")||"-"}
+function hexToAscii(){try{const b=parseHexBytes($("asciiIn").value);$("asciiOut").textContent=b.map(x=>x>=32&&x<127?String.fromCharCode(x):".").join("")}catch(e){$("asciiOut").textContent=e.message}}
+function toB64(){try{$("asciiOut").textContent=btoa(unescape(encodeURIComponent($("asciiIn").value)))}catch(e){$("asciiOut").textContent=e.message}}
+function fromB64(){try{$("asciiOut").textContent=decodeURIComponent(escape(atob($("asciiIn").value.trim())))}catch(e){$("asciiOut").textContent="Base64 无效"}}
+
+function updateIeee(){const s=$("ieeeIn").value.trim();let buf=new ArrayBuffer(4),v=new DataView(buf);
+if(/^(0x)?[0-9a-fA-F]{8}$/.test(s.replace(/\s+/g,""))){const h=s.replace(/0x/i,"").replace(/\s+/g,"");v.setUint32(0,parseInt(h,16));$("ieeeOut").textContent=`float32  ${v.getFloat32(0)}\nHEX      ${h.toUpperCase()}`}
+else{const n=parseFloat(s);if(Number.isNaN(n)){$("ieeeOut").textContent="无法解析";return}v.setFloat32(0,n);const h=v.getUint32(0).toString(16).toUpperCase().padStart(8,"0");
+$("ieeeOut").textContent=`float32 HEX  ${h}\n字节       ${h.match(/../g).join(" ")}\n符号/阶/尾  ${v.getUint32(0).toString(2).padStart(32,"0").replace(/^(.)(.{8})(.*)$/,"$1 $2 $3")}`}}
+on(["ieeeIn"],updateIeee);
+
+const P={pa:1,kpa:1e3,mpa:1e6,bar:1e5,psi:6894.757,kgf:98066.5};
+function updateP(){const pa=+$("pVal").value*P[$("pUnit").value];$("pOut").textContent=`${fmt(pa)} Pa\n${fmt(pa/1e3)} kPa\n${fmt(pa/1e6)} MPa\n${fmt(pa/1e5)} bar\n${fmt(pa/6894.757)} psi\n${fmt(pa/98066.5)} kgf/cm²`}
+on(["pVal","pUnit"],updateP);
+function toC(v,u){return u==="c"?v:u==="f"?(v-32)*5/9:v-273.15}
+function updateT(){const c=toC(+$("tVal").value,$("tUnit").value);$("tOut").textContent=`${fmt(c,4)} ℃\n${fmt(c*9/5+32,4)} ℉\n${fmt(c+273.15,4)} K`}
+on(["tVal","tUnit"],updateT);
+const L={mm:1e-3,cm:0.01,m:1,km:1e3,in:0.0254,ft:0.3048};
+function updateL(){const m=+$("lVal").value*L[$("lUnit").value];$("lOut").textContent=`${fmt(m*1e3)} mm\n${fmt(m*100)} cm\n${fmt(m)} m\n${fmt(m/1e3)} km\n${fmt(m/0.0254)} in\n${fmt(m/0.3048)} ft`}
+on(["lVal","lUnit"],updateL);
+function updateAV(){const m2=+$("aVal").value*({m2:1,cm2:1e-4,mm2:1e-6}[$("aUnit").value]);const m3=+$("vVal").value*({m3:1,l:0.001,ml:1e-6}[$("vUnit").value]);
+$("avOut").textContent=`面积 ${fmt(m2)} m² / ${fmt(m2*1e4)} cm² / ${fmt(m2*1e6)} mm²\n体积 ${fmt(m3)} m³ / ${fmt(m3*1000)} L / ${fmt(m3*1e6)} mL`}
+on(["aVal","aUnit","vVal","vUnit"],updateAV);
+const M={kg:1,g:0.001,t:1000,lb:0.453592};
+function updateM(){const kg=+$("mVal").value*M[$("mUnit").value];$("mOut").textContent=`${fmt(kg)} kg\n${fmt(kg*1000)} g\n${fmt(kg/1000)} t\n${fmt(kg/0.453592)} lb`}
+on(["mVal","mUnit"],updateM);
+const F={m3s:1,m3h:1/3600,lmin:1/60000,ls:0.001};
+function updateF(){const q=+$("fVal").value*F[$("fUnit").value];$("fOut").textContent=`${fmt(q)} m³/s\n${fmt(q*3600)} m³/h\n${fmt(q*60000)} L/min\n${fmt(q*1000)} L/s`}
+on(["fVal","fUnit"],updateF);
+function updatePE(){const w=+$("pwU").value*({w:1,kw:1000,hp:745.7}[$("pwUnit").value]);const nm=+$("tqU").value*($("tqUnit").value==="nm"?1:1.35582);
+$("peOut").textContent=`功率 ${fmt(w)} W / ${fmt(w/1000)} kW / ${fmt(w/745.7)} HP\n能量(1h) ${fmt(w/1000)} kWh\n扭矩 ${fmt(nm)} N·m / ${fmt(nm/1.35582)} lb·ft`}
+on(["pwU","pwUnit","tqU","tqUnit"],updatePE);
+function updateSAF(){const sp=+$("spVal").value,su=$("spUnit").value;const ms=su==="ms"?sp:su==="kmh"?sp/3.6:NaN;
+const deg=$("angUnit").value==="deg"?+$("angVal").value:+$("angVal").value*180/Math.PI;const hz=+$("hzVal").value;
+$("safOut").textContent=`速度 ${isFinite(ms)?fmt(ms)+" m/s / "+fmt(ms*3.6)+" km/h":"rpm 请配合直径在机械页计算"}\n角度 ${fmt(deg,4)}° / ${fmt(deg*Math.PI/180,6)} rad\n周期 ${fmt(1/hz,8)} s / ${fmt(1e6/hz,3)} us`}
+on(["spVal","spUnit","angVal","angUnit","hzVal"],updateSAF);
+
+function updateElec(){let U=$("uVal").value,I=$("iVal").value,R=$("rVal").value,P=$("pwVal").value;U=U===""?NaN:+U;I=I===""?NaN:+I;R=R===""?NaN:+R;P=P===""?NaN:+P;
+if([U,I,R,P].filter(x=>!Number.isNaN(x)).length<2){$("elecOut").textContent="请至少填两项";return}
+if(!Number.isNaN(U)&&!Number.isNaN(I)){R=U/I;P=U*I}else if(!Number.isNaN(U)&&!Number.isNaN(R)){I=U/R;P=U*U/R}
+else if(!Number.isNaN(I)&&!Number.isNaN(R)){U=I*R;P=I*I*R}else if(!Number.isNaN(P)&&!Number.isNaN(U)){I=P/U;R=U*U/P}
+else if(!Number.isNaN(P)&&!Number.isNaN(I)){U=P/I;R=P/(I*I)}else if(!Number.isNaN(P)&&!Number.isNaN(R)){U=Math.sqrt(P*R);I=Math.sqrt(P/R)}
+$("elecOut").textContent=`U=${fmt(U)} V\nI=${fmt(I)} A\nR=${fmt(R)} Ω\nP=${fmt(P)} W`}
+on(["uVal","iVal","rVal","pwVal"],updateElec);
+function updateRes(){const arr=nums($("resList").value).filter(x=>x>0);const vin=+$("divVin").value;const rr=nums($("divR").value);
+let t="请输入电阻";if(arr.length){t=`串联 ${fmt(arr.reduce((a,b)=>a+b,0))} Ω\n并联 ${fmt(1/arr.reduce((a,b)=>a+1/b,0))} Ω`}
+if(rr.length>=2){const [r1,r2]=rr;t+=`\n分压 Vout=${fmt(vin*r2/(r1+r2))} V`}
+$("resOut").textContent=t}
+on(["resList","divVin","divR"],updateRes);
+function updatePh(){const V=+$("vll").value,I=+$("ill").value,pf=+$("pf").value,k=+$("wire").value===3?Math.sqrt(3):1;const S=k*V*I,P=S*pf,Q=Math.sqrt(Math.max(S*S-P*P,0));
+$("phOut").textContent=`视在 S=${fmt(S)} VA\n有功 P=${fmt(P)} W\n无功 Q=${fmt(Q)} var\nφ=${fmt(Math.acos(Math.min(Math.max(pf,-1),1))*180/Math.PI,3)}°`}
+on(["vll","ill","pf","wire"],updatePh);
+function updateXC(){const L=+$("lval").value,C=+$("cval").value*1e-6,R=+$("rval2").value,f=+$("fval2").value,w=2*Math.PI*f;
+$("xcOut").textContent=`XL=${fmt(w*L)} Ω\nXC=${fmt(1/(w*C))} Ω\nτ=RC ${fmt(R*C,8)} s\nτ=L/R ${fmt(L/R,8)} s\n谐振 f0=${fmt(1/(2*Math.PI*Math.sqrt(L*C)),3)} Hz`}
+on(["lval","cval","rval2","fval2"],updateXC);
+function updateLed(){const [vs,vf,ima]=nums($("ledIn").value);const [len,area,cur,rho]=nums($("dropIn").value);const rled=(vs-vf)/(ima/1000);
+const rwire=rho*len*2/area,vd=cur*rwire;
+$("ledOut").textContent=`LED限流电阻 ${fmt(rled,2)} Ω，功耗 ${fmt((vs-vf)*(ima/1000),3)} W\n往返线阻 ${fmt(rwire,4)} Ω，压降 ${fmt(vd,3)} V`}
+on(["ledIn","dropIn"],updateLed);
+function updateMot(){const [f,p]=nums($("motorIn").value);const [a,b]=nums($("trIn").value);const ns=120*f/p;
+$("motOut").textContent=`同步转速 ${fmt(ns,2)} rpm\n变压器变比 ${fmt(a/b,4)}  (U1/U2 或 N1/N2)`}
+on(["motorIn","trIn"],updateMot);
+
+function scaleMap(type){if(type==="420")return[4,20];if(type==="05")return[0,5];return[0,10]}
+function updateSc(){const lo=+$("scLo").value,hi=+$("scHi").value,sig=+$("scSig").value,[s0,s1]=scaleMap($("scType").value);
+const eng=lo+(sig-s0)*(hi-lo)/(s1-s0);const back=s0+(0-lo)*(s1-s0)/(hi-lo);
+$("scOut").textContent=`工程量 ${fmt(eng,4)}\n满度% ${fmt((sig-s0)/(s1-s0)*100,2)} %\n反算 0 对应信号 ${fmt(s0+(0-lo)*(s1-s0)/(hi-lo),3)}`}
+on(["scLo","scHi","scSig","scType"],updateSc);
+function updatePwm(){const f=+$("pwmF").value,d=+$("pwmD").value,v=+$("pwmV").value,b=+$("pwmB").value,T=1/f;
+$("pwmOut").textContent=`周期 ${fmt(T*1000,4)} ms\n高电平 ${fmt(T*d*10,4)} ms\n平均电压 ${fmt(v*d/100,3)} V\n${b}bit 对应计数 ${fmt((d/100)*((1<<b)-1),1)}`}
+on(["pwmF","pwmD","pwmV","pwmB"],updatePwm);
+function updatePt(){const x=+$("ptIn").value;if(x>200){const t=(x/100-1)/0.00385;$("ptOut").textContent=`按电阻 ${x}Ω → 约 ${fmt(t,2)} ℃`}
+else{const r=100*(1+0.00385*x);$("ptOut").textContent=`按温度 ${x}℃ → 约 ${fmt(r,3)} Ω`}}
+on(["ptIn"],updatePt);
+function updateIp(){const [x1,y1]=nums($("ip1").value),[x2,y2]=nums($("ip2").value),x=+$("ipX").value;
+const y=y1+(x-x1)*(y2-y1)/(x2-x1);$("ipOut").textContent=`插值 y=${fmt(y,4)}\n相对x1→x2进度 ${fmt((x-x1)/(x2-x1)*100,2)} %`}
+on(["ip1","ip2","ipX"],updateIp);
+function updateDb(){const a=+$("db1").value,b=+$("db2").value;$("dbOut").textContent=`电压比 ${fmt(20*Math.log10(a/b),3)} dB\n功率比 ${fmt(10*Math.log10(a/b),3)} dB\n比值 ${fmt(a/b,4)}`}
+on(["db1","db2"],updateDb);
+
+const COL=["黑","棕","红","橙","黄","绿","蓝","紫","灰","白"];
+const MUL=[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9];
+const TOL={金:"±5%",银:"±10%",棕:"±1%",红:"±2%"};
+function fillColors(){["c1","c2","c3"].forEach((id,idx)=>{COL.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;if((idx<2&&i===1)||(idx===2&&i===2))o.selected=true;$(id).appendChild(o)})});
+[["金","±5%"],["银","±10%"],["棕","±1%"],["红","±2%"]].forEach(([n],i)=>{const o=document.createElement("option");o.value=n;o.textContent=n;if(!i)o.selected=true;$("c4").appendChild(o)})}
+function updateColor(){const r=(+$("c1").value*10+$("c2").value)*MUL[+$("c3").value];$("colorOut").textContent=`${fmt(r,3)} Ω  ${TOL[$("c4").value]||""}`}
+fillColors();["c1","c2","c3","c4"].forEach(id=>$(id).addEventListener("change",updateColor));
+
+function updatePipe(){const Q=+$("pipeQ").value/3600,d=+$("pipeD").value/1000,A=Math.PI*d*d/4,v=Q/A;
+$("pipeOut").textContent=`截面积 ${fmt(A,6)} m²\n流速 ${fmt(v,3)} m/s\n建议液体 1~3 m/s`}
+on(["pipeQ","pipeD"],updatePipe);
+function updateHy(){const p=+$("hyP").value*1e6,d=+$("hyD").value/1000,rod=+$("hyRod").value/1000;
+const a1=Math.PI*d*d/4,a2=a1-Math.PI*rod*rod/4;
+$("hyOut").textContent=`无杆推力 ${fmt(p*a1/1000,1)} kN\n有杆拉力 ${fmt(p*a2/1000,1)} kN`}
+on(["hyP","hyD","hyRod"],updateHy);
+function updatePump(){const [q,h,eta]=nums($("pumpIn").value);const [m,c,dt]=nums($("heatIn").value);
+const p=q/3600*1000*9.81*h/eta;$("pumpOut").textContent=`轴功率约 ${fmt(p,1)} W / ${fmt(p/1000,3)} kW\n热量 Q=${fmt(m*c*dt,1)} J / ${fmt(m*c*dt/3600,2)} Wh`}
+on(["pumpIn","heatIn"],updatePump);
+function updateGear(){const [z1,z2,n1]=nums($("gearIn").value);const [d,n]=nums($("circIn").value);const n2=n1*z1/z2,v=Math.PI*(d/1000)*n/60;
+$("gearOut").textContent=`速比 i=${fmt(z2/z1,3)}，n2=${fmt(n2,1)} rpm\n圆周速度 ${fmt(v,3)} m/s`}
+on(["gearIn","circIn"],updateGear);
+
+function crc8(bytes){let c=0;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c&0x80)?((c<<1)^0x07)&0xFF:(c<<1)&0xFF}return c}
+function crc16(bytes){let c=0xFFFF;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c&1)?(c>>>1)^0xA001:c>>>1}return c}
+function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xEDB88320:0)}return (c^0xFFFFFFFF)>>>0}
+function updateCrc(){try{const b=parseHexBytes($("crcIn").value);if(!b.length){$("crcOut").textContent="输入HEX";return}
+const s=b.reduce((a,x)=>(a+x)&0xFF,0),x=b.reduce((a,v)=>a^v,0),c16=crc16(b);
+$("crcOut").textContent=`N=${b.length}\nSUM8  0x${s.toString(16).toUpperCase().padStart(2,"0")}\nXOR   0x${x.toString(16).toUpperCase().padStart(2,"0")}\nLRC   0x${((~s+1)&0xFF).toString(16).toUpperCase().padStart(2,"0")}\nCRC8  0x${crc8(b).toString(16).toUpperCase().padStart(2,"0")}\nCRC16/Modbus 0x${c16.toString(16).toUpperCase().padStart(4,"0")}  LE ${(c16&0xFF).toString(16).toUpperCase().padStart(2,"0")} ${((c16>>8)&0xFF).toString(16).toUpperCase().padStart(2,"0")}\nCRC32 0x${crc32(b).toString(16).toUpperCase().padStart(8,"0")}`}catch(e){$("crcOut").textContent=e.message}}
+on(["crcIn"],updateCrc);
+
+function floatOrders(n){const dv=new DataView(new ArrayBuffer(4));dv.setFloat32(0,n);const u=dv.getUint32(0);const h=u.toString(16).toUpperCase().padStart(8,"0");const b=h.match(/../g);
+return {ABCD:b.join(" "),BADC:[b[1],b[0],b[3],b[2]].join(" "),CDAB:[b[2],b[3],b[0],b[1]].join(" "),DCBA:b.slice().reverse().join(" ")}}
+function updateEnd(){const raw=$("endIn").value.trim(),n=+$("endBytes").value;if(!raw){$("endOut").textContent="-";return}
+if(raw.includes(".")&&!/^[0-9a-fA-Fx ]+$/.test(raw)){const f=parseFloat(raw);const o=floatOrders(f);$("endOut").textContent=`float ${f}\nABCD ${o.ABCD}\nBADC ${o.BADC}\nCDAB ${o.CDAB}\nDCBA ${o.DCBA}`;return}
+let val=/[a-fA-F]/.test(raw)?parseInt(raw.replace(/0x/ig,"").replace(/\s+/g,""),16):parseInt(raw,10);
+if(Number.isNaN(val)){$("endOut").textContent="无法解析";return}val=(val>>>0)&(n===2?0xFFFF:0xFFFFFFFF);
+const hex=val.toString(16).toUpperCase().padStart(n*2,"0");$("endOut").textContent=`${val}\nBE ${hex.match(/../g).join(" ")}\nLE ${hex.match(/../g).reverse().join(" ")}`}
+on(["endIn","endBytes"],updateEnd);
+
+function updateBaud(){const baud=+$("baud").value;const [d,p,s]=$("uart").value.toLowerCase().split(/[,，]/);const extra=(p&&p!=="n")?1:0;const bits=1+(+d||8)+extra+(+s||1);
+$("baudOut").textContent=`位时间 ${fmt(1e6/baud,3)} us\n每字节约 ${bits} bit / ${fmt(bits*1e3/baud,3)} ms\n理论吞吐 ${fmt(baud/bits,1)} 字节/秒`}
+on(["baud","uart"],updateBaud);
+
+function ipToInt(s){return s.split(".").reduce((a,b)=>(a<<8)+(+b),0)>>>0}
+function intToIp(n){return [n>>>24,n>>>16&255,n>>>8&255,n&255].join(".")}
+function updateIp(){let s=$("ipIn").value.trim(),ip,mask;if(s.includes("/")){const [a,c]=s.split("/");ip=a;const n=+c;mask=n?((0xFFFFFFFF<<(32-n))>>>0):0}else{const p=s.split(/[\/\s]+/);ip=p[0];mask=ipToInt(p[1]||"255.255.255.0")}
+const i=ipToInt(ip),net=i&mask,bcast=net|(~mask>>>0);
+let cidr=0,mm=mask;while(mm){cidr+=mm&1;mm>>>=1}
+$("ipOut").textContent=`网络 ${intToIp(net)}\n广播 ${intToIp(bcast)}\n掩码 ${intToIp(mask)}  /${cidr}\n可用 ${Math.max((~mask>>>0)-1,0)} 台\n本机 ${intToIp(i)}`}
+on(["ipIn"],updateIp);
+
+function updateTs(){const s=$("tsIn").value.trim();let d;if(!s)d=new Date();else if(/^\d+$/.test(s))d=new Date((+s)*(s.length<=10?1000:1));else d=new Date(s.replace(" ","T"));
+if(isNaN(d)){$("tsOut").textContent="时间无效";return}
+$("tsOut").textContent=`本地 ${d.toLocaleString()}\nISO   ${d.toISOString()}\n秒戳  ${Math.floor(d.getTime()/1000)}\n毫秒  ${d.getTime()}`}
+on(["tsIn"],updateTs);
+
+function updateAwg(){const n=+$("awg").value;const d=0.127*Math.pow(92,(36-n)/39);const area=Math.PI*(d/2)*(d/2);
+$("awgOut").textContent=`直径约 ${fmt(d,3)} mm\n截面积约 ${fmt(area,4)} mm²`}
+on(["awg"],updateAwg);
+
+[updateBase,updateCode,updateIeee,updateP,updateT,updateL,updateAV,updateM,updateF,updatePE,updateSAF,updateElec,updateRes,updatePh,updateXC,updateLed,updateMot,updateSc,updatePwm,updatePt,updateIp,updateDb,updateColor,updatePipe,updateHy,updatePump,updateGear,updateCrc,updateEnd,updateBaud,updateIp,updateTs,updateAwg].forEach(fn=>{try{fn()}catch(e){}});
+</script>
+</body>
+</html>
