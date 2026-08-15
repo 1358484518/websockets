@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统与下载</title>
+<style>
+:root{--bg:#0f1419;--panel:#1a2332;--line:#334155;--text:#e8eef6;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header{padding:16px 20px;border-bottom:1px solid var(--line);background:#121a24}
+h1{margin:0 0 6px;font-size:20px}.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;padding:12px 20px}
+.tabs button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.tabs button.on{background:#0c4a6e;border-color:var(--accent)}
+main{padding:0 20px 40px;max-width:1100px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card b{display:block;color:var(--accent);font-size:12px;margin-bottom:6px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden;margin-top:12px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;word-break:break-all}
+input,textarea{width:100%;background:#243044;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+button.go{margin-top:8px;background:#0369a1;color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+pre{background:#0b1220;padding:10px;border-radius:8px;white-space:pre-wrap;max-height:220px;overflow:auto;color:#cbd5e1}
+.bar{height:8px;background:#0b1220;border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--accent)}
+</style></head><body>
+<header><h1>系统状态 / 下载进度</h1><div class="muted" id="top"></div></header>
+<div class="tabs">
+<button class="on" onclick="tab('sys',this)">开机状态</button>
+<button onclick="tab('dl',this)">下载进度</button>
+</div>
+<main>
+<section id="sys">
+  <div class="grid" id="cards"></div>
+  <table><thead><tr><th>服务</th><th>状态</th></tr></thead><tbody id="sv"></tbody></table>
+</section>
+<section id="dl" style="display:none">
+  <div class="card">
+    <b>提交下载（yt-dlp）</b>
+    <input id="url" placeholder="https://...">
+    <button class="go" onclick="startDl()">开始下载</button>
+    <div class="muted" id="dlmsg"></div>
+  </div>
+  <h3>正在运行的进程</h3>
+  <table><thead><tr><th>PID</th><th>已运行</th><th>命令</th></tr></thead><tbody id="procs"></tbody></table>
+  <h3>最近变化的文件</h3>
+  <table><thead><tr><th>文件</th><th>大小</th><th>速度</th><th>时间</th></tr></thead><tbody id="files"></tbody></table>
+  <h3>日志尾部</h3>
+  <div id="logs"></div>
+</section>
+</main>
+<script>
+const API = (location.port === "8083") ? "" : "/board";
+const $ = id => document.getElementById(id);
+function fmt(n){if(n==null)return"-";const u=["B","KB","MB","GB","TB"];let i=0;n=+n;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+" "+u[i]}
+function pct(a,b){return b?Math.min(100,Math.round(a*100/b)):0}
+function tab(id,btn){document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");$("sys").style.display=id==="sys"?"":"none";$("dl").style.display=id==="dl"?"":"none"}
+function loadSys(){
+  fetch(API+"/api/sys",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+    $("top").textContent=d.hostname+"  现在 "+d.now+"  开机 "+d.boot_time+"  已运行 "+d.uptime;
+    const memUsed=d.mem_total_kb-d.mem_avail_kb;
+    $("cards").innerHTML=[
+      ["负载", d.load.join(" / ") + "  ("+d.cpu_count+"核)"],
+      ["内存", fmt(memUsed*1024)+" / "+fmt(d.mem_total_kb*1024), pct(memUsed,d.mem_total_kb)],
+      ["系统盘", fmt(d.disk_used)+" / "+fmt(d.disk_total), pct(d.disk_used,d.disk_total)],
+      ["/home/files", fmt(d.files_used)+" / "+fmt(d.files_total), pct(d.files_used,d.files_total)]
+    ].map(x=>'<div class="card"><b>'+x[0]+'</b>'+x[1]+(x[2]!=null?'<div class="bar"><i style="width:'+x[2]+'%"></i></div><div class="muted">'+x[2]+'%</div>':'')+'</div>').join("");
+    $("sv").innerHTML=Object.entries(d.services||{}).map(([k,v])=>'<tr><td>'+k+'</td><td class="'+(v==="active"?"ok":"bad")+'">'+v+'</td></tr>').join("");
+  }).catch(e=>$("top").textContent="状态接口失败: "+e);
+}
+function loadDl(){
+  fetch(API+"/api/downloads",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+    $("procs").innerHTML=(d.procs||[]).map(p=>'<tr><td>'+p.pid+'</td><td>'+p.elapsed+'s</td><td>'+p.cmd+'</td></tr>').join("")||'<tr><td colspan="3" class="muted">没有下载进程</td></tr>';
+    $("files").innerHTML=(d.files||[]).map(f=>'<tr><td>'+(f.writing?"● ":"")+f.path+'</td><td>'+fmt(f.size)+'</td><td>'+(f.speed?fmt(f.speed)+"/s":"-")+'</td><td>'+f.mtime+'</td></tr>').join("")||'<tr><td colspan="4" class="muted">暂无最近文件</td></tr>';
+    $("logs").innerHTML=(d.logs||[]).map(l=>'<div class="card"><b>'+l.name+'</b><pre>'+(l.tail||"").replace(/[<>]/g,"")+'</pre></div>').join()||'<div class="muted">没有日志</div>';
+  }).catch(e=>$("dlmsg").textContent="下载接口失败: "+e);
+}
+function startDl(){
+  const url=$("url").value.trim(); if(!url) return;
+  fetch(API+"/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})})
+    .then(r=>r.json()).then(d=>{if(d.error)throw new Error(d.error);$("dlmsg").textContent="已启动，日志 "+d.log;loadDl()}).catch(e=>$("dlmsg").textContent=e.message);
+}
+loadSys(); loadDl();
+setInterval(loadSys, 5000);
+setInterval(loadDl, 3000);
+</script></body></html>
