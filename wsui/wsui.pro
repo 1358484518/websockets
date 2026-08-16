@@ -16,6 +16,8 @@ DEFINES += QT_DEPRECATED_WARNINGS
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    DummyItemDelegate.cpp \
+    DummyTableModel.cpp \
     OcppClient.cpp \
     OcppCtrlWidget.cpp \
     cJSON.c \
@@ -53,6 +55,8 @@ SOURCES += \
     widget.cpp
 
 HEADERS += \
+    DummyItemDelegate.h \
+    DummyTableModel.h \
     OcppClient.h \
     OcppCtrlWidget.h \
     cJSON.h \
