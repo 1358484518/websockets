@@ -5,7 +5,9 @@
 #include "websockettcpclient.h"
 #include "OcppClient.h"
 #include "OcppCtrlWidget.h"
+#include "DummyTableModel.h"
 #include "QTextEdit"
+#include "QTableView"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class Widget; }
@@ -26,5 +28,7 @@ private:
 
     QTextEdit *m_LogTextEdit;
     OcppCtrlWidget *m_OcppCtrlWidget;
+    DummyTableModel *m_dummyModel;
+    QTableView *m_dummyTable;
 };
 #endif // WIDGET_H
