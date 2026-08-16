@@ -64,6 +64,26 @@ QVariant DummyTableModel::data(const QModelIndex &index, int role) const
     return QVariant();
 }
 
+bool DummyTableModel::setData(const QModelIndex &index, const QVariant &value, int role)
+{
+    if (!index.isValid() || role != Qt::EditRole)
+        return false;
+    if (index.column() != ColStatus)
+        return false;
+
+    m_rows[index.row()].status = value.toString();
+    emit dataChanged(index, index);
+    return true;
+}
+
+Qt::ItemFlags DummyTableModel::flags(const QModelIndex &index) const
+{
+    Qt::ItemFlags f = QAbstractTableModel::flags(index);
+    if (index.isValid() && index.column() == ColStatus)
+        f |= Qt::ItemIsEditable;
+    return f;
+}
+
 QVariant DummyTableModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
     if (role != Qt::DisplayRole)
